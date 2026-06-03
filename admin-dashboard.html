@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | ป.พรรณไม้</title>
+  <meta name="description" content="แดชบอร์ดผู้ดูแลป.พรรณไม้ สำหรับเพิ่ม แก้ไข ลบสินค้า ตรวจคำสั่งซื้อ เปลี่ยนสถานะออเดอร์ และเตรียมเชื่อมต่อ Firebase หรือฐานข้อมูลจริง">
+  <meta name="keywords" content="admin dashboard, จัดการสินค้า, จัดการออเดอร์, ป.พรรณไม้, Firebase">
+  <meta property="og:title" content="Admin Dashboard | ป.พรรณไม้">
+  <meta property="og:description" content="ระบบหลังบ้านสำหรับจัดการสินค้าและออเดอร์ของป.พรรณไม้">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1463320726281-696a485928c7?w=1200&h=630&fit=crop">
+  <meta property="og:url" content="https://ppannmai.example.com/admin-dashboard.html">
+  <link rel="stylesheet" href="styles.css">
+  <script src="firebase-config.js"></script>
+  <script src="app-data.js"></script>
+  <script src="store-system.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html"><h1 class="logo-text">■ ป.พรรณไม้</h1></a>
+      <button class="hamburger" type="button" aria-label="เปิดเมนู"><span></span><span></span><span></span></button>
+      <ul class="nav-links">
+        <li><a href="index.html">หน้าแรก</a></li>
+        <li><a href="products.html">สินค้า</a></li>
+        <li><a href="cart.html">ตะกร้า</a></li>
+        <li><a href="contact.html">ติดต่อเรา</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="section admin-shell">
+    <div class="container">
+      <div class="admin-topbar">
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p>จัดการสินค้าและคำสั่งซื้อของร้าน</p>
+        </div>
+        <button class="btn secondary" type="button" id="logoutBtn">ออกจากระบบ</button>
+      </div>
+
+      <div class="admin-grid">
+        <section class="admin-panel">
+          <h3 id="formTitle">เพิ่มสินค้า</h3>
+          <form class="admin-form" id="productForm">
+            <input type="hidden" name="id" id="productId">
+            <label>ชื่อสินค้า<input name="name" required></label>
+            <label>ราคา<input name="price" type="number" min="0" required></label>
+            <label>สต๊อก<input name="stock" type="number" min="0" required></label>
+            <label>หมวดหมู่
+              <select name="category" required>
+                <option value="indoor">ในร่ม</option>
+                <option value="outdoor">กลางแจ้ง</option>
+                <option value="fruit">ไม้ผล</option>
+                <option value="ornamental">ไม้ประดับ</option>
+              </select>
+            </label>
+            <label>ระดับความยาก
+              <select name="difficulty" required>
+                <option>มือใหม่</option>
+                <option>ปานกลาง</option>
+                <option>ผู้เชี่ยวชาญ</option>
+              </select>
+            </label>
+            <label>URL รูปภาพ<input name="image" required></label>
+            <label>คำอธิบาย<textarea name="description" required rows="3"></textarea></label>
+            <label>วิธีดูแล<textarea name="care" required rows="3"></textarea></label>
+            <label class="checkbox-row"><input name="featured" type="checkbox"> แสดงเป็นสินค้าแนะนำ</label>
+            <div class="form-actions">
+              <button class="btn" type="submit">บันทึกสินค้า</button>
+              <button class="btn secondary" type="button" id="resetFormBtn">ล้างฟอร์ม</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="admin-panel">
+          <div class="admin-section-head">
+            <h3>สินค้า</h3>
+            <input class="search-input compact" id="adminSearch" type="search" placeholder="ค้นหาสินค้า">
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>สินค้า</th><th>หมวด</th><th>ราคา</th><th>สต๊อก</th><th></th></tr></thead>
+              <tbody id="productRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="admin-panel orders-panel">
+        <div class="admin-section-head">
+          <h3>ออเดอร์</h3>
+          <span id="orderCount"></span>
+        </div>
+        <div id="orderRows" class="order-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    StoreSystem.requireAdmin();
+
+    const formatter = new Intl.NumberFormat("th-TH");
+    const productForm = document.getElementById("productForm");
+    const productRows = document.getElementById("productRows");
+    const orderRows = document.getElementById("orderRows");
+    const adminSearch = document.getElementById("adminSearch");
+
+    document.querySelector(".hamburger").addEventListener("click", () => {
+      document.querySelector(".nav-links").classList.toggle("nav-open");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      StoreSystem.setAdminLoggedIn(false);
+      window.location.href = "admin-login.html";
+    });
+
+    document.getElementById("resetFormBtn").addEventListener("click", () => {
+      productForm.reset();
+      document.getElementById("productId").value = "";
+      document.getElementById("formTitle").textContent = "เพิ่มสินค้า";
+    });
+
+    function productFromForm() {
+      const data = Object.fromEntries(new FormData(productForm).entries());
+      data.featured = productForm.elements.featured.checked;
+      data.categoryLabel = CATEGORY_LABELS[data.category];
+      return data;
+    }
+
+    function fillProductForm(product) {
+      document.getElementById("formTitle").textContent = `แก้ไข ${product.name}`;
+      productForm.elements.id.value = product.id;
+      productForm.elements.name.value = product.name;
+      productForm.elements.price.value = product.price;
+      productForm.elements.stock.value = product.stock;
+      productForm.elements.category.value = product.category;
+      productForm.elements.difficulty.value = product.difficulty;
+      productForm.elements.image.value = product.image;
+      productForm.elements.description.value = product.description;
+      productForm.elements.care.value = product.care;
+      productForm.elements.featured.checked = product.featured;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderProducts() {
+      const query = adminSearch.value.trim().toLowerCase();
+      const products = StoreSystem.getProducts().filter((product) => product.name.toLowerCase().includes(query));
+      productRows.innerHTML = products.map((product) => `
+        <tr>
+          <td><strong>${product.name}</strong><br><small>${product.id}</small></td>
+          <td>${product.categoryLabel || CATEGORY_LABELS[product.category]}</td>
+          <td>฿${formatter.format(product.price)}</td>
+          <td>${product.stock}</td>
+          <td class="row-actions">
+            <button type="button" data-edit="${product.id}">แก้ไข</button>
+            <button type="button" data-delete="${product.id}">ลบ</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderOrders() {
+      const orders = StoreSystem.getOrders();
+      document.getElementById("orderCount").textContent = `${orders.length} ออเดอร์`;
+
+      if (!orders.length) {
+        orderRows.innerHTML = `<div class="empty-state">ยังไม่มีออเดอร์</div>`;
+        return;
+      }
+
+      orderRows.innerHTML = orders.map((order) => `
+        <article class="order-card">
+          <div>
+            <h4>${order.id}</h4>
+            <p>${order.customer.customerName} · ${order.customer.phone}</p>
+            <p>${order.items.map((item) => `${item.name} x ${item.quantity}`).join(", ")}</p>
+          </div>
+          <div>
+            <p class="price">฿${formatter.format(order.total)}</p>
+            <select data-status="${order.id}">
+              ${["รอชำระเงิน", "ชำระแล้ว", "กำลังจัดส่ง", "สำเร็จ", "ยกเลิก"].map((status) => `<option ${order.status === status ? "selected" : ""}>${status}</option>`).join("")}
+            </select>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    productForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      StoreSystem.upsertProduct(productFromForm());
+      productForm.reset();
+      document.getElementById("productId").value = "";
+      document.getElementById("formTitle").textContent = "เพิ่มสินค้า";
+      renderProducts();
+    });
+
+    adminSearch.addEventListener("input", renderProducts);
+
+    document.addEventListener("click", (event) => {
+      const editId = event.target.dataset.edit;
+      const deleteId = event.target.dataset.delete;
+
+      if (editId) {
+        fillProductForm(StoreSystem.getProduct(editId));
+      }
+
+      if (deleteId && confirm("ลบสินค้านี้ใช่ไหม")) {
+        StoreSystem.deleteProduct(deleteId);
+        renderProducts();
+      }
+    });
+
+    document.addEventListener("change", (event) => {
+      if (event.target.dataset.status) {
+        StoreSystem.updateOrderStatus(event.target.dataset.status, event.target.value);
+        renderOrders();
+      }
+    });
+
+    renderProducts();
+    renderOrders();
+  </script>
+</body>
+</html>

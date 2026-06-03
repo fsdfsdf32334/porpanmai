@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายละเอียดสินค้า | ป.พรรณไม้</title>
+  <meta name="description" content="ดูรายละเอียดต้นไม้จากป.พรรณไม้ พร้อมรูปสินค้า ราคา คำอธิบาย วิธีดูแล ระดับความยาก และสินค้าแนะนำที่เกี่ยวข้องสำหรับบ้านและสวนของคุณก่อนตัดสินใจซื้อเลย">
+  <meta name="keywords" content="รายละเอียดต้นไม้, วิธีดูแลต้นไม้, ป.พรรณไม้, ซื้อไม้ประดับ, ซื้อไม้ในร่ม">
+  <meta property="og:title" content="รายละเอียดสินค้า | ป.พรรณไม้">
+  <meta property="og:description" content="รายละเอียดสินค้า วิธีดูแล และต้นไม้ที่เกี่ยวข้องจากป.พรรณไม้">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200&h=630&fit=crop">
+  <meta property="og:url" content="https://ppannmai.example.com/product-detail.html">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app-data.js"></script>
+  <script src="store-system.js"></script>
+  <script src="cart-system.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html"><h1 class="logo-text">■ ป.พรรณไม้</h1></a>
+      <button class="hamburger" type="button" aria-label="เปิดเมนู"><span></span><span></span><span></span></button>
+      <ul class="nav-links">
+        <li><a href="index.html">หน้าแรก</a></li>
+        <li><a class="active" href="products.html">สินค้า</a></li>
+        <li><a href="cart.html">ตะกร้า</a></li>
+        <li><a href="order-tracking.html">ติดตามออเดอร์</a></li>
+        <li><a href="about.html">เกี่ยวกับเรา</a></li>
+        <li><a href="contact.html">ติดต่อเรา</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="section">
+    <div class="container detail-grid" id="productDetail"></div>
+    <section class="container section">
+      <div class="section-header">
+        <h2>สินค้าที่เกี่ยวข้อง</h2>
+        <p>ต้นไม้ที่ดูแลใกล้เคียงกันและเข้ากับพื้นที่แบบเดียวกัน</p>
+      </div>
+      <div class="related-grid" id="relatedProducts"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div><h1 class="logo-text">■ ป.พรรณไม้</h1><p>ร้านต้นไม้สำหรับบ้านและสวน คัดต้นแข็งแรง พร้อมแนะนำการดูแลให้เหมาะกับพื้นที่จริง</p><p>เปิดทุกวัน 08:00-18:00 น.</p></div>
+      <div><h3>ลิงก์ด่วน</h3><div class="footer-links"><a href="index.html">หน้าแรก</a><a href="products.html">สินค้า</a><a href="about.html">เกี่ยวกับเรา</a><a href="contact.html">ติดต่อเรา</a></div></div>
+      <div><h3>ติดตามเรา</h3><div class="footer-social"><a href="https://facebook.com/ppannmai" aria-label="Facebook">FB</a><a href="https://instagram.com/ppannmai" aria-label="Instagram">IG</a><a href="https://line.me/R/ti/p/@ppannmai" aria-label="LINE">LINE</a><a href="https://www.tiktok.com/@ppannmai" aria-label="TikTok">TT</a></div></div>
+    </div>
+    <div class="container copyright">© 2026 ป.พรรณไม้</div>
+  </footer>
+  <a class="btn floating-line" href="https://line.me/R/ti/p/@ppannmai" aria-label="ติดต่อผ่าน LINE">LINE</a>
+
+  <script>
+    const formatter = new Intl.NumberFormat("th-TH");
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get("id") || "product-1";
+    const product = StoreSystem.getProduct(productId) || StoreSystem.getProducts()[0];
+
+    document.querySelector(".hamburger").addEventListener("click", () => {
+      document.querySelector(".nav-links").classList.toggle("nav-open");
+    });
+
+    document.title = `${product.name} | ป.พรรณไม้`;
+    document.getElementById("productDetail").innerHTML = `
+      <div class="detail-image"><img src="${product.image}" alt="${product.name}"></div>
+      <section>
+        <h2>${product.name}</h2>
+        <p class="price">฿${formatter.format(product.price)}</p>
+        <p>${product.description}</p>
+        <div class="detail-meta">
+          <div><strong>หมวดหมู่:</strong> ${product.categoryLabel || CATEGORY_LABELS[product.category]}</div>
+          <div><strong>วิธีดูแล:</strong> ${product.care}</div>
+          <div><strong>สต๊อก:</strong> ${product.stock} ต้น</div>
+          <div class="difficulty">ระดับความยาก: ${product.difficulty}</div>
+        </div>
+        <button class="btn" id="addToCart" type="button">เพิ่มลงตะกร้า</button>
+        <a class="btn secondary" href="cart.html">ดูตะกร้า</a>
+        <p id="cartMessage" aria-live="polite"></p>
+      </section>
+    `;
+
+    document.getElementById("addToCart").addEventListener("click", () => {
+      CartSystem.addToCart(product);
+      document.getElementById("cartMessage").textContent = "เพิ่มสินค้าลงตะกร้าแล้ว";
+    });
+
+    const related = StoreSystem.getProducts()
+      .filter((item) => item.id !== product.id && item.category === product.category)
+      .slice(0, 3);
+
+    document.getElementById("relatedProducts").innerHTML = related.length
+      ? related.map((item) => `
+        <article class="product-card">
+          <a class="product-image" href="product-detail.html?id=${item.id}"><img src="${item.image}" alt="${item.name}"></a>
+          <div class="product-body"><h3>${item.name}</h3><p class="price">฿${formatter.format(item.price)}</p></div>
+        </article>
+      `).join("")
+      : `<div class="empty-state">ยังไม่มีสินค้าเกี่ยวข้อง</div>`;
+  </script>
+</body>
+</html>

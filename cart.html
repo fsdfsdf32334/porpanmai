@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตะกร้าสินค้า | ป.พรรณไม้</title>
+  <meta name="description" content="ตรวจสอบตะกร้าสินค้าป.พรรณไม้ ปรับจำนวนต้นไม้ ดูยอดรวม และไปยังหน้า checkout เพื่อส่งคำสั่งซื้อถึงร้านได้สะดวกในขั้นตอนเดียว">
+  <meta name="keywords" content="ตะกร้าสินค้า, checkout, ป.พรรณไม้, ซื้อต้นไม้, ออเดอร์ต้นไม้">
+  <meta property="og:title" content="ตะกร้าสินค้า | ป.พรรณไม้">
+  <meta property="og:description" content="ตรวจสอบต้นไม้ในตะกร้าและไปยัง checkout กับป.พรรณไม้">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200&h=630&fit=crop">
+  <meta property="og:url" content="https://ppannmai.example.com/cart.html">
+  <link rel="stylesheet" href="styles.css">
+  <script src="cart-system.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html"><h1 class="logo-text">■ ป.พรรณไม้</h1></a>
+      <button class="hamburger" type="button" aria-label="เปิดเมนู"><span></span><span></span><span></span></button>
+      <ul class="nav-links">
+        <li><a href="index.html">หน้าแรก</a></li>
+        <li><a href="products.html">สินค้า</a></li>
+        <li><a class="active" href="cart.html">ตะกร้า</a></li>
+        <li><a href="order-tracking.html">ติดตามออเดอร์</a></li>
+        <li><a href="about.html">เกี่ยวกับเรา</a></li>
+        <li><a href="contact.html">ติดต่อเรา</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>ตะกร้าสินค้า</h2>
+        <p>ปรับจำนวนสินค้าและตรวจยอดรวมก่อนสั่งซื้อ</p>
+      </div>
+      <div class="cart-layout">
+        <section class="cart-list" id="cartList"></section>
+        <aside class="summary-panel">
+          <h3>สรุปยอด</h3>
+          <p class="summary-total" id="cartTotal">฿0</p>
+          <a class="btn" href="checkout.html">ไปชำระเงิน</a>
+          <a class="btn secondary" href="products.html">เลือกสินค้าต่อ</a>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div><h1 class="logo-text">■ ป.พรรณไม้</h1><p>ร้านต้นไม้สำหรับบ้านและสวน คัดต้นแข็งแรง พร้อมแนะนำการดูแลให้เหมาะกับพื้นที่จริง</p><p>เปิดทุกวัน 08:00-18:00 น.</p></div>
+      <div><h3>ลิงก์ด่วน</h3><div class="footer-links"><a href="index.html">หน้าแรก</a><a href="products.html">สินค้า</a><a href="about.html">เกี่ยวกับเรา</a><a href="contact.html">ติดต่อเรา</a></div></div>
+      <div><h3>ติดตามเรา</h3><div class="footer-social"><a href="https://facebook.com/ppannmai" aria-label="Facebook">FB</a><a href="https://instagram.com/ppannmai" aria-label="Instagram">IG</a><a href="https://line.me/R/ti/p/@ppannmai" aria-label="LINE">LINE</a><a href="https://www.tiktok.com/@ppannmai" aria-label="TikTok">TT</a></div></div>
+    </div>
+    <div class="container copyright">© 2026 ป.พรรณไม้</div>
+  </footer>
+  <a class="btn floating-line" href="https://line.me/R/ti/p/@ppannmai" aria-label="ติดต่อผ่าน LINE">LINE</a>
+
+  <script>
+    const formatter = new Intl.NumberFormat("th-TH");
+
+    document.querySelector(".hamburger").addEventListener("click", () => {
+      document.querySelector(".nav-links").classList.toggle("nav-open");
+    });
+
+    function renderCart() {
+      const cart = CartSystem.getCart();
+      const list = document.getElementById("cartList");
+      document.getElementById("cartTotal").textContent = `฿${formatter.format(CartSystem.getCartTotal())}`;
+
+      if (!cart.length) {
+        list.innerHTML = `<div class="empty-state">ยังไม่มีสินค้าในตะกร้า</div>`;
+        return;
+      }
+
+      list.innerHTML = cart.map((item) => `
+        <article class="cart-item">
+          <img src="${item.image}" alt="${item.name}">
+          <div>
+            <h3>${item.name}</h3>
+            <p>฿${formatter.format(item.price)}</p>
+          </div>
+          <input type="number" min="1" value="${item.quantity}" data-qty="${item.id}" aria-label="จำนวน ${item.name}">
+          <button class="btn secondary" type="button" data-remove="${item.id}">ลบ</button>
+        </article>
+      `).join("");
+    }
+
+    document.addEventListener("input", (event) => {
+      if (event.target.dataset.qty) {
+        CartSystem.updateQuantity(event.target.dataset.qty, event.target.value);
+        renderCart();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (event.target.dataset.remove) {
+        CartSystem.removeFromCart(event.target.dataset.remove);
+        renderCart();
+      }
+    });
+
+    renderCart();
+  </script>
+</body>
+</html>
